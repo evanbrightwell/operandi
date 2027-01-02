@@ -732,6 +732,88 @@ fn a_gradient_row_edits_its_keys_on_the_strip() {
 }
 
 /// Without its kit the gradient stays, and the User Channels tab edits it.
+/// The rows under the strip are the chosen key's: a click picks one, a key
+/// dragged past another stays the chosen one, and a typed position moves it.
+#[test]
+fn a_gradient_rows_settings_are_the_chosen_keys() {
+    let _turn = turn();
+    let root = Root(data_root());
+    put_kit(&root.0, "toy", RAMP, &[]);
+    let (mut a, ctx) = start(&root.0);
+    let id = on_a_light(&mut a, &ctx);
+    a.execute(&format!(
+        "operandi.rig.userChannelAdd item:{id} name:toy.ramp type:colorGradient"
+    ));
+    let keys = [(0., [0., 0., 1.]), (0.5, [0., 1., 0.]), (1., [1., 0., 0.])]
+        .map(|(at, out)| json!({"at": at, "out": out, "shape": "Linear"}));
+    a.execute(&format!(
+        "operandi.rig.userChannelSet item:{id} name:toy.ramp text:{{{}}}",
+        json!(keys)
+    ));
+    settle(&mut a, &ctx);
+    // Each key's position, and the channel it is full in.
+    let held = |a: &Operandi| -> Vec<(f64, usize)> {
+        let rig = &a.editor.scene.animation.rig;
+        let channel = rig.user.iter().find(|u| u.name == "toy.ramp").unwrap();
+        let held = channel.color_gradient().unwrap();
+        let full = |out: &[f64; 4]| out[..3].iter().position(|v| *v == 1.).unwrap();
+        held.keys.iter().map(|k| (k.at, full(&k.out))).collect()
+    };
+    assert_eq!(held(&a), [(0., 2), (0.5, 1), (1., 0)], "{}", a.status);
+    let strip = a.form_rects[&key("Accents", "toy.ramp")];
+    // The strip shows 5% more than the range on each side.
+    let handle = |at: f32| {
+        let x = strip.left() + (at + 0.05) / 1.1 * strip.width();
+        pos2(x, strip.bottom() - 4.)
+    };
+    let steps = a.editor.history.undo.len();
+
+    // The blue key, past the green one.
+    let (from, to) = (handle(0.), handle(0.75));
+    draw(&mut a, &ctx, SIZE, vec![Event::PointerMoved(from)]);
+    let press = |at, down| vec![pointer(at, down, Modifiers::NONE)];
+    draw(&mut a, &ctx, SIZE, press(from, true));
+    for step in 1..=10 {
+        let at = from + (to - from) * (step as f32 / 10.);
+        draw(&mut a, &ctx, SIZE, vec![Event::PointerMoved(at)]);
+    }
+    draw(&mut a, &ctx, SIZE, press(to, false));
+    settle(&mut a, &ctx);
+    let now = held(&a);
+    assert_eq!(now.iter().map(|k| k.1).collect::<Vec<_>>(), [1, 2, 0]);
+    assert_eq!(now[0].0, 0.5, "the key it passed stays");
+    assert!((now[1].0 - 0.75).abs() < 0.01, "{now:?}");
+    assert_eq!(a.editor.history.undo.len(), steps + 1, "one drag, one step");
+
+    let row = |a: &mut Operandi, name: &str| {
+        crate::ui_inventory::take_rects();
+        draw(a, &ctx, SIZE, vec![]);
+        crate::ui_inventory::take_rects()[name].center()
+    };
+    // It is the chosen one, so its row moves it back.
+    let position = row(&mut a, "Accent Colors Position");
+    click_at(&mut a, &ctx, position);
+    let typed = Event::Text("10".into());
+    let all = Event::Key {
+        key: Key::A,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND,
+    };
+    draw(&mut a, &ctx, SIZE, vec![all, typed]);
+    draw(&mut a, &ctx, SIZE, vec![tests::key(Key::Enter)]);
+    settle(&mut a, &ctx);
+    assert_eq!(held(&a), [(0.1, 2), (0.5, 1), (1., 0)]);
+
+    // A click picks the green key, and Remove Key takes that one away.
+    click_at(&mut a, &ctx, handle(0.5));
+    let remove = row(&mut a, "Remove Key");
+    click_at(&mut a, &ctx, remove);
+    settle(&mut a, &ctx);
+    assert_eq!(held(&a), [(0.1, 2), (1., 0)]);
+}
+
 #[test]
 fn a_gradient_channel_shows_without_its_kit() {
     let _turn = turn();

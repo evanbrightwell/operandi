@@ -1095,7 +1095,8 @@ does the rest.
   user channel on the first change, through `operandi.rig.userChannelAdd`
   and `userChannelSet` in one undo step. `color_gradient` rows make a
   Color Gradient channel (core `materials/color_gradient.rs`), drawn by the
-  Gradient layer's strip and keys (`gradient_ui.rs` `color_row`), as is a
+  Gradient layer's strip, with the chosen key's rows under it
+  (`gradient_ui.rs` `color_row`), as is a
   renderer's string setting with the hint of that name. Lights hand theirs to renderers
   as `user_channels` in the render snapshot and `operandi.scene.snapshot`.
   A [Material section](guide/src/kits/forms-and-keys.md#a-button-on-a-material-layer)

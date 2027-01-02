@@ -234,9 +234,10 @@ default = [
 create = true
 ```
 
-The row is a strip with its color keys under it. Middle-click the strip to
-add a key, drag a key to move it, and set its color, alpha and shape in
-the list.
+The row is a strip with its color keys on it. Click a key to show its
+**Color**, **Position**, **Opacity** and **Shape** under the strip, or drag
+it to move it. Middle-click the strip or press **Add Key** to add one;
+**Remove Key** takes away the one you picked.
 
 | In a key | |
 |---|---|
